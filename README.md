@@ -1,6 +1,10 @@
 # Gemini Projects
 
-A Chrome/Edge extension that adds a powerful, resizable folder sidebar to Google Gemini, allowing you to organize your conversations into nested projects, export chats, and keep your workspace tidy.
+A Chrome/Edge extension that adds a resizable folder sidebar to Google Gemini, allowing you to organize your conversations into nested projects, export chats, and keep your workspace tidy.
+
+## About the Project
+
+This extension was produced entirely through AI generation, with its features and architecture driven iteratively by human request.
 
 ## Features
 
