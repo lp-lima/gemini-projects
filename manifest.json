@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Projects (Local)",
+  "version": "1.0",
+  "description": "Organize your Gemini conversations into folders.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://gemini.google.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Gemini Projects"
+  }
+}

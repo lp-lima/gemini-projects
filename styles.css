@@ -1,0 +1,366 @@
+/* Inject CSS into Gemini to add folders UI */
+:root {
+  /* Subtle dark blue / metallic darks inspired by Gemini home */
+  --gp-bg: rgba(14, 18, 25, 0.85); /* Dark base */
+  --gp-bg-gradient: radial-gradient(circle at top left, rgba(25, 35, 55, 0.9), rgba(10, 12, 15, 0.95));
+  --gp-surface: rgba(30, 38, 56, 0.4); /* Folders */
+  --gp-surface-hover: rgba(45, 58, 85, 0.6);
+  --gp-border: rgba(255, 255, 255, 0.08);
+  --gp-accent: rgba(80, 120, 200, 0.8);
+  --gp-text: #f0f2f5;
+  --gp-text-muted: #8b929e;
+  --gp-radius: 12px;
+  --gp-sidebar-width: 0px;
+}
+
+/* This effectively reclaims dead space by pushing Gemini's native UI away from our sidebar */
+body {
+  margin-right: var(--gp-sidebar-width) !important;
+  transition: margin-right 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Remove transitions during live mouse drag so the resize feels snappy */
+body.gp-resizing {
+  transition: none !important;
+}
+
+#gemini-projects-sidebar {
+  position: fixed;
+  top: 64px;
+  right: 0;
+  width: 320px; /* Default, overridden by JS */
+  height: calc(100vh - 80px);
+  background: var(--gp-bg-gradient);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--gp-border);
+  border-right: none;
+  border-radius: 20px 0 0 20px;
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  padding: 20px;
+  color: var(--gp-text);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  font-family: 'Inter', 'Google Sans', sans-serif;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* We also remove transition on the sidebar width during resize */
+body.gp-resizing #gemini-projects-sidebar {
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); /* No width transition here */
+}
+
+#gemini-projects-sidebar.collapsed {
+  transform: translateX(100%);
+}
+
+#gp-resizer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 1002;
+  transition: background 0.2s;
+  border-radius: 20px 0 0 20px;
+}
+
+#gp-resizer:hover, #gp-resizer:active {
+  background: var(--gp-accent);
+}
+
+#gp-toggle-btn {
+  position: absolute;
+  left: -36px;
+  top: 50vh;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 64px;
+  background: var(--gp-bg);
+  background-image: linear-gradient(to right, rgba(20, 25, 35, 0.9), rgba(15, 18, 25, 0.9));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--gp-border);
+  border-right: none;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.3);
+  color: var(--gp-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 1001;
+  transition: background 0.2s, color 0.2s;
+}
+
+#gp-toggle-btn:hover {
+  background: var(--gp-surface-hover);
+  color: white;
+}
+
+.gemini-sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--gp-border);
+}
+
+#gemini-projects-sidebar h2 {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0;
+  background: linear-gradient(90deg, #fff, #b3c2d1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gemini-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.gemini-actions button {
+  background: var(--gp-surface);
+  border: 1px solid var(--gp-border);
+  color: var(--gp-text);
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gemini-actions button:hover {
+  background: var(--gp-surface-hover);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+#gemini-items-container {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px; 
+}
+
+#gemini-items-container::-webkit-scrollbar {
+  width: 4px;
+}
+#gemini-items-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+#gemini-items-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+}
+#gemini-items-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+#gemini-items-container.drag-over {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed var(--gp-accent);
+  border-radius: var(--gp-radius);
+}
+
+.gemini-item {
+  margin-bottom: 8px;
+}
+
+.gemini-folder-header {
+  padding: 10px 12px;
+  background: var(--gp-surface);
+  border: 1px solid var(--gp-border);
+  border-radius: var(--gp-radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: grab;
+  transition: all 0.2s ease;
+}
+
+.gemini-folder-header:hover {
+  background: var(--gp-surface-hover);
+  border-color: rgba(255,255,255,0.15);
+}
+
+.gemini-folder-header:active {
+  cursor: grabbing;
+}
+
+.gemini-folder-header.drag-over {
+  background: rgba(80, 120, 200, 0.2);
+  border-color: var(--gp-accent);
+  transform: scale(1.02);
+}
+
+.gemini-folder-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-size: 12px;
+  color: var(--gp-text-muted);
+}
+.gemini-folder-toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+.gemini-folder-title {
+  font-weight: 500;
+  flex: 1;
+  margin-left: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.2px;
+}
+
+.gemini-folder-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.gemini-folder-header:hover .gemini-folder-actions {
+  opacity: 1;
+}
+
+.gemini-folder-actions button {
+  background: transparent;
+  border: none;
+  color: var(--gp-text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gemini-folder-actions button:hover {
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+.gemini-folder-actions button.gemini-del-btn:hover {
+  color: #ff8a8a;
+  background: rgba(255, 107, 107, 0.15);
+}
+
+.gemini-folder-children {
+  padding-left: 12px;
+  margin-top: 8px;
+  margin-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.gemini-item.chat {
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: grab;
+  transition: all 0.2s ease;
+}
+
+.gemini-item.chat:active {
+  cursor: grabbing;
+}
+
+.gemini-item.chat:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.05);
+  transform: translateX(2px);
+}
+
+a.gemini-chat-title {
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--gp-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+a.gemini-chat-title:hover {
+  text-decoration: none;
+}
+
+.gemini-chat-icon {
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.gemini-item.chat .gemini-del-btn {
+  background: transparent;
+  border: none;
+  color: var(--gp-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: all 0.2s;
+}
+
+.gemini-item.chat:hover .gemini-del-btn {
+  opacity: 1;
+}
+
+.gemini-item.chat .gemini-del-btn:hover {
+  color: #ff8a8a;
+  background: rgba(255, 107, 107, 0.15);
+}
+
+.gemini-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gp-border);
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.gemini-footer button {
+  flex: 1;
+  background: var(--gp-surface);
+  border: 1px solid var(--gp-border);
+  color: var(--gp-text-muted);
+  border-radius: 8px;
+  padding: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gemini-footer button:hover {
+  background: var(--gp-surface-hover);
+  color: var(--gp-text);
+}
